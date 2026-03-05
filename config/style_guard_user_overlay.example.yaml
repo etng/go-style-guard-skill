@@ -1,0 +1,31 @@
+scope:
+  # 中文: 追加扫描路径；使用 "-xxx" 删除默认项。
+  # EN: Add scan paths; use "-xxx" to remove defaults.
+  include_paths:
+    - internal/ApiServer/security
+    - -internal/ApiServer
+
+naming:
+  receiver:
+    # 中文: 可覆盖阈值（可选）。
+    # EN: Optional threshold override.
+    max_len: 3
+    # 中文: receiver 白名单增补；前缀 "-" 删除默认白名单项（注意要用引号）。
+    # EN: Receiver whitelist overlay; prefix "-" removes default item (quote it in YAML).
+    whitelist:
+      - store
+      - '"sa"'
+
+  symbol:
+    # 中文: 短 token 白名单增补；前缀 "-" 删除默认项（注意要用引号）。
+    # EN: Short-token whitelist overlay; prefix "-" removes default item (quote it in YAML).
+    short_token_whitelist:
+      - sha512
+      - '"-let"'
+      - '"-all"'
+
+scheduler:
+  # 中文: 增补允许调度特征的路径片段；支持 "-xxx" 从默认项删除。
+  # EN: Add allowed scheduler path fragments; support "-xxx" to remove defaults.
+  allow_path_contains:
+    - /task_loop/
