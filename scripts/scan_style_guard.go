@@ -219,11 +219,6 @@ func resolveOverlayPaths(root, projectOverlayPath, userConfigPath string, disabl
 			candidatePath := filepath.Join(root, projectOverlayPath)
 			if fileExists(candidatePath) {
 				overlayPaths = append(overlayPaths, candidatePath)
-			} else if projectOverlayPath == ".skill-go-style-guard-rules.yaml" {
-				legacyTypoPath := filepath.Join(root, ".skill-go-style-gurard-rules.yaml")
-				if fileExists(legacyTypoPath) {
-					overlayPaths = append(overlayPaths, legacyTypoPath)
-				}
 			}
 		}
 	}
