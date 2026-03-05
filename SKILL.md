@@ -74,6 +74,8 @@ Overlay rule:
    - receiver length (`<= N`) not in whitelist
    - blacklist tokens in receiver/type/function names (for example `mgr`, `ths`)
    - banned wide names (`deps`, `args`)
+   - package names still carrying blacklisted migration tokens
+   - type rename drift: source file / companion test file not renamed together
    - `time.Sleep`/ticker/infinite loop in non-scheduler paths
 3. Confirm edits with user.
 4. Apply changes and run scoped tests/coverage.

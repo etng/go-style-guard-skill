@@ -106,10 +106,16 @@ var (
 	reMethod      = regexp.MustCompile(`^\s*func\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s+[^)]*\)\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
 	reFunc        = regexp.MustCompile(`^\s*func\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
 	reType        = regexp.MustCompile(`^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\b`)
+	rePackage     = regexp.MustCompile(`^\s*package\s+([a-z_][a-z0-9_]*)\b`)
 	reShortDecl   = regexp.MustCompile(`^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:=`)
 	reVarDecl     = regexp.MustCompile(`^\s*var\s+([A-Za-z_][A-Za-z0-9_]*)\b`)
 	reContainsDep = regexp.MustCompile(`\b(deps|args)\b`)
 )
+
+type declaredType struct {
+	Name string
+	Line int
+}
 
 func main() {
 	root := flag.String("root", ".", "repository root")
@@ -386,6 +392,7 @@ func scanFile(root, path string, config Config) ([]Issue, error) {
 	}
 
 	relativeFilePath := relPath(root, path)
+	fileStem := strings.TrimSuffix(filepath.Base(path), ".go")
 	fileAllowedForScheduler := shouldSkipPath(path, config.Scheduler.AllowPathContains)
 	receiverWhitelist := toSet(config.Naming.Receiver.Whitelist)
 	receiverBlacklistTokens := toSet(config.Naming.Receiver.BlacklistTokens)
@@ -395,6 +402,10 @@ func scanFile(root, path string, config Config) ([]Issue, error) {
 	localShortNameWhitelist := toSet(config.Naming.Local.ShortNameWhitelist)
 
 	var issues []Issue
+	var packageName string
+	packageLine := 1
+	var declaredTypes []declaredType
+
 	scanner := bufio.NewScanner(bytes.NewReader(content))
 	lineNo := 0
 	for scanner.Scan() {
@@ -403,6 +414,11 @@ func scanFile(root, path string, config Config) ([]Issue, error) {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "//") {
 			continue
+		}
+
+		if packageMatch := rePackage.FindStringSubmatch(line); len(packageMatch) == 2 && packageName == "" {
+			packageName = packageMatch[1]
+			packageLine = lineNo
 		}
 
 		if methodMatch := reMethod.FindStringSubmatch(line); len(methodMatch) == 3 {
@@ -453,6 +469,10 @@ func scanFile(root, path string, config Config) ([]Issue, error) {
 
 		if typeMatch := reType.FindStringSubmatch(line); len(typeMatch) == 2 {
 			typeName := typeMatch[1]
+			declaredTypes = append(declaredTypes, declaredType{
+				Name: typeName,
+				Line: lineNo,
+			})
 			issues = append(issues, analyzeSymbolName(relativeFilePath, lineNo, typeName, "type_name", genericNameBlacklist, symbolBlacklistTokens, symbolTokenWhitelist)...)
 		}
 
@@ -534,7 +554,159 @@ func scanFile(root, path string, config Config) ([]Issue, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, err
 	}
+	issues = append(issues, analyzePackageName(relativeFilePath, packageLine, packageName, genericNameBlacklist, symbolBlacklistTokens)...)
+	issues = append(issues, analyzeTypeFileNameConsistency(path, relativeFilePath, fileStem, declaredTypes)...)
 	return issues, nil
+}
+
+func analyzePackageName(file string, line int, packageName string, genericNameBlacklist, symbolBlacklistTokens map[string]bool) []Issue {
+	if packageName == "" {
+		return nil
+	}
+
+	blacklistTokens := mergeTokenSets(genericNameBlacklist, symbolBlacklistTokens)
+	var sortedTokens []string
+	for token := range blacklistTokens {
+		sortedTokens = append(sortedTokens, token)
+	}
+	sort.Strings(sortedTokens)
+
+	var issues []Issue
+	for _, token := range sortedTokens {
+		if token != "" && strings.Contains(packageName, token) {
+			issues = append(issues, Issue{
+				Severity: "warning",
+				Rule:     "package_name_blacklist_token",
+				File:     file,
+				Line:     line,
+				Symbol:   packageName,
+				Message:  fmt.Sprintf("package name contains blacklisted token %q, verify rename sync after type migration", token),
+			})
+		}
+	}
+	return issues
+}
+
+func analyzeTypeFileNameConsistency(path, relativeFilePath, fileStem string, declaredTypes []declaredType) []Issue {
+	primaryType, hasPrimaryType := pickPrimaryType(declaredTypes)
+	if !hasPrimaryType {
+		return nil
+	}
+
+	expectedStem := identifierToSnake(primaryType.Name)
+	if expectedStem == "" || expectedStem == fileStem {
+		return nil
+	}
+	if !isLikelyTypeDerivedFile(fileStem, expectedStem) {
+		return nil
+	}
+
+	var issues []Issue
+	issues = append(issues, Issue{
+		Severity: "warning",
+		Rule:     "type_file_name_out_of_sync",
+		File:     relativeFilePath,
+		Line:     primaryType.Line,
+		Symbol:   primaryType.Name,
+		Message:  fmt.Sprintf("file name %q is out of sync with type %q, expected %q", fileStem+".go", primaryType.Name, expectedStem+".go"),
+	})
+
+	currentTestPath := filepath.Join(filepath.Dir(path), fileStem+"_test.go")
+	expectedTestPath := filepath.Join(filepath.Dir(path), expectedStem+"_test.go")
+	if fileExists(currentTestPath) && !fileExists(expectedTestPath) {
+		issues = append(issues, Issue{
+			Severity: "warning",
+			Rule:     "type_test_file_name_out_of_sync",
+			File:     relativeFilePath,
+			Line:     primaryType.Line,
+			Symbol:   primaryType.Name,
+			Message:  fmt.Sprintf("test file %q likely needs rename to %q", filepath.Base(currentTestPath), filepath.Base(expectedTestPath)),
+		})
+	}
+	return issues
+}
+
+func pickPrimaryType(declaredTypes []declaredType) (declaredType, bool) {
+	if len(declaredTypes) == 0 {
+		return declaredType{}, false
+	}
+
+	for _, item := range declaredTypes {
+		if isExportedIdentifier(item.Name) {
+			return item, true
+		}
+	}
+	return declaredTypes[0], true
+}
+
+func isExportedIdentifier(value string) bool {
+	if value == "" {
+		return false
+	}
+	firstRune := []rune(value)[0]
+	return unicode.IsUpper(firstRune)
+}
+
+func identifierToSnake(identifier string) string {
+	return strings.Join(splitIdentifierTokens(identifier), "_")
+}
+
+func isLikelyTypeDerivedFile(fileStem, expectedStem string) bool {
+	fileTokens := normalizeStemTokens(fileStem)
+	expectedTokens := normalizeStemTokens(expectedStem)
+	if len(fileTokens) < 2 || len(expectedTokens) < 2 {
+		return false
+	}
+
+	overlap := sharedTokenCount(fileTokens, expectedTokens)
+	maxLen := len(fileTokens)
+	if len(expectedTokens) > maxLen {
+		maxLen = len(expectedTokens)
+	}
+	return overlap*2 >= maxLen
+}
+
+func normalizeStemTokens(stem string) []string {
+	var tokens []string
+	for _, token := range strings.Split(stem, "_") {
+		trimmed := strings.ToLower(strings.TrimSpace(token))
+		if trimmed == "" {
+			continue
+		}
+		tokens = append(tokens, trimmed)
+	}
+	return tokens
+}
+
+func sharedTokenCount(left, right []string) int {
+	leftSet := make(map[string]struct{}, len(left))
+	for _, token := range left {
+		leftSet[token] = struct{}{}
+	}
+
+	count := 0
+	seen := make(map[string]struct{}, len(right))
+	for _, token := range right {
+		if _, duplicated := seen[token]; duplicated {
+			continue
+		}
+		seen[token] = struct{}{}
+		if _, exists := leftSet[token]; exists {
+			count++
+		}
+	}
+	return count
+}
+
+func mergeTokenSets(first, second map[string]bool) map[string]bool {
+	merged := make(map[string]bool, len(first)+len(second))
+	for token := range first {
+		merged[token] = true
+	}
+	for token := range second {
+		merged[token] = true
+	}
+	return merged
 }
 
 func analyzeSymbolName(file string, line int, symbolName, symbolKind string, genericNameBlacklist, symbolBlacklistTokens, tokenWhitelist map[string]bool) []Issue {

@@ -54,6 +54,8 @@ naming:
   symbol:
     # 中文: 类型名/函数名/方法名 token 黑名单，命中后报错。
     # EN: Blacklisted tokens for type/function/method names. Matches are reported as errors.
+    # 中文: 同时用于 package 名黑名单检查（warning），帮助发现重命名迁移后遗留。
+    # EN: Also used by package-name blacklist checks (warning) to catch rename migration leftovers.
     blacklist_tokens:
       - mgr
       - ths

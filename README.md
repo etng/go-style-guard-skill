@@ -92,6 +92,12 @@ Edit `config/style_guard_rules.yaml`:
 - `naming.local`: short local variable whitelist
 - `scheduler`: allowed scheduler-style paths for sleep/ticker/loop checks
 
+Additional migration guardrails:
+
+- `package_name_blacklist_token`: package name contains blacklisted token (for example `mgr`)
+- `type_file_name_out_of_sync`: likely type-derived file name is not synced with primary type name
+- `type_test_file_name_out_of_sync`: companion `_test.go` file likely needs the same rename
+
 ## Typical Workflow
 
 1. run scanner

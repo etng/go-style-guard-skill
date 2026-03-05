@@ -92,6 +92,12 @@ go run ./scripts/scan_style_guard.go \
 - `naming.local`：短局部变量白名单
 - `scheduler`：允许 sleep/ticker/loop 的调度路径
 
+额外迁移守卫规则：
+
+- `package_name_blacklist_token`：包名包含黑名单 token（例如 `mgr`）
+- `type_file_name_out_of_sync`：疑似由类型名派生的文件名未与主类型名同步
+- `type_test_file_name_out_of_sync`：对应 `_test.go` 文件也可能需要同步改名
+
 ## 推荐使用流程
 
 1. 先跑扫描生成报告
