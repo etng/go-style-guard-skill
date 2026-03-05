@@ -71,7 +71,6 @@ In YAML, quote `-item` values.
 By default, scanner also loads project-local overlay under `-root` if file exists:
 
 - `.skill-go-style-guard-rules.yaml` (preferred)
-- `.skill-go-style-gurard-rules.yaml` (legacy typo compatibility)
 
 Disable this behavior:
 

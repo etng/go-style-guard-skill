@@ -71,7 +71,6 @@ go run ./skills/go-style-guard/scripts/scan_style_guard.go \
 扫描器默认会在 `-root` 下自动加载项目本地覆盖文件（如果存在）：
 
 - `.skill-go-style-guard-rules.yaml`（推荐）
-- `.skill-go-style-gurard-rules.yaml`（兼容历史笔误）
 
 如需关闭自动加载：
 

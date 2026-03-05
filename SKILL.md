@@ -46,7 +46,6 @@ go run ./skills/go-style-guard/scripts/scan_style_guard.go \
 Project-local overlay is loaded by default when file exists:
 
 - `.skill-go-style-guard-rules.yaml` (preferred)
-- `.skill-go-style-gurard-rules.yaml` (legacy typo compatibility)
 
 Disable project-local overlay:
 
