@@ -18,17 +18,20 @@ This skill is report-first:
 
 ## Files
 
-- Rule config: `skills/go-style-guard/config/style_guard_rules.yaml`
-- User overlay example: `skills/go-style-guard/config/style_guard_user_overlay.example.yaml`
-- Scanner: `skills/go-style-guard/scripts/scan_style_guard.go`
+- Rule config: `config/style_guard_rules.yaml`
+- User overlay example: `config/style_guard_user_overlay.example.yaml`
+- Scanner: `scripts/scan_style_guard.go`
 
 ## Run
 
+Run in the skill directory:
+
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
-  -out docs/style_guard_report.md
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /ABS/PATH/TO/PROJECT \
+  -config ./config/style_guard_rules.yaml \
+  -out /ABS/PATH/TO/PROJECT/docs/style_guard_report.md
 ```
 
 If `-out` is omitted, the report is printed to stdout.
@@ -36,23 +39,25 @@ If `-out` is omitted, the report is printed to stdout.
 Use optional overlay config to extend/remove defaults:
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
-  -user-config skills/go-style-guard/config/style_guard_user_overlay.example.yaml \
-  -out docs/style_guard_report.md
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /ABS/PATH/TO/PROJECT \
+  -config ./config/style_guard_rules.yaml \
+  -user-config ./config/style_guard_user_overlay.example.yaml \
+  -out /ABS/PATH/TO/PROJECT/docs/style_guard_report.md
 ```
 
 Project-local overlay is loaded by default when file exists:
 
-- `.skill-go-style-guard-rules.yaml` (preferred)
+- `.skill-go-style-guard-rules.yaml`
 
 Disable project-local overlay:
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /ABS/PATH/TO/PROJECT \
+  -config ./config/style_guard_rules.yaml \
   -no-project-overlay
 ```
 
@@ -76,5 +81,5 @@ Overlay rule:
 ## Notes
 
 - Keep this skill as policy + scanner. Do not auto-rename by default.
-- Tune rules in JSON config, not in scanner code, when possible.
+- Tune rules in YAML config, not in scanner code, when possible.
 - For migration phases, prefer warnings first, then enforce in CI after noise is reduced.

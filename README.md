@@ -17,14 +17,14 @@ This skill is a plain folder. Install it by linking or copying into `$CODEX_HOME
 
 ```bash
 mkdir -p "$CODEX_HOME/skills"
-ln -s "/ABS/PATH/TO/xvpn-core/skills/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
+ln -s "/ABS/PATH/TO/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
 ```
 
 ### Option B: copy
 
 ```bash
 mkdir -p "$CODEX_HOME/skills"
-cp -R "/ABS/PATH/TO/xvpn-core/skills/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
+cp -R "/ABS/PATH/TO/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
 ```
 
 Start a new Codex session after installation so the skill can be discovered.
@@ -38,13 +38,14 @@ Start a new Codex session after installation so the skill can be discovered.
 
 ## Run
 
-Run from repository root:
+Run from the skill directory:
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
-  -out docs/style_guard_report.md
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /ABS/PATH/TO/PROJECT \
+  -config ./config/style_guard_rules.yaml \
+  -out /ABS/PATH/TO/PROJECT/docs/style_guard_report.md
 ```
 
 ## Use Overlay Config
@@ -52,11 +53,12 @@ go run ./skills/go-style-guard/scripts/scan_style_guard.go \
 Use default config + your own overlay:
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
-  -user-config skills/go-style-guard/config/style_guard_user_overlay.example.yaml \
-  -out docs/style_guard_report.md
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /ABS/PATH/TO/PROJECT \
+  -config ./config/style_guard_rules.yaml \
+  -user-config ./config/style_guard_user_overlay.example.yaml \
+  -out /ABS/PATH/TO/PROJECT/docs/style_guard_report.md
 ```
 
 Overlay list behavior:
@@ -64,20 +66,19 @@ Overlay list behavior:
 - `item`: add item
 - `"-item"`: remove item from default list
 
-In YAML, quote `-item` values.
-
 ## Project Local Overlay (Auto Loaded)
 
 By default, scanner also loads project-local overlay under `-root` if file exists:
 
-- `.skill-go-style-guard-rules.yaml` (preferred)
+- `.skill-go-style-guard-rules.yaml`
 
 Disable this behavior:
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /ABS/PATH/TO/PROJECT \
+  -config ./config/style_guard_rules.yaml \
   -no-project-overlay
 ```
 

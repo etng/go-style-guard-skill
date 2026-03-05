@@ -17,14 +17,14 @@
 
 ```bash
 mkdir -p "$CODEX_HOME/skills"
-ln -s "/绝对路径/xvpn-core/skills/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
+ln -s "/绝对路径/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
 ```
 
 ### 方式 B：复制
 
 ```bash
 mkdir -p "$CODEX_HOME/skills"
-cp -R "/绝对路径/xvpn-core/skills/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
+cp -R "/绝对路径/go-style-guard" "$CODEX_HOME/skills/go-style-guard"
 ```
 
 安装后建议新开一个 Codex 会话，让 skill 被重新发现。
@@ -38,13 +38,14 @@ cp -R "/绝对路径/xvpn-core/skills/go-style-guard" "$CODEX_HOME/skills/go-sty
 
 ## 运行命令
 
-在仓库根目录执行：
+在 skill 目录执行：
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
-  -out docs/style_guard_report.md
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /绝对路径/你的项目 \
+  -config ./config/style_guard_rules.yaml \
+  -out /绝对路径/你的项目/docs/style_guard_report.md
 ```
 
 ## 使用用户配置叠加
@@ -52,11 +53,12 @@ go run ./skills/go-style-guard/scripts/scan_style_guard.go \
 默认配置 + 你的 overlay：
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
-  -user-config skills/go-style-guard/config/style_guard_user_overlay.example.yaml \
-  -out docs/style_guard_report.md
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /绝对路径/你的项目 \
+  -config ./config/style_guard_rules.yaml \
+  -user-config ./config/style_guard_user_overlay.example.yaml \
+  -out /绝对路径/你的项目/docs/style_guard_report.md
 ```
 
 列表项叠加规则：
@@ -64,20 +66,19 @@ go run ./skills/go-style-guard/scripts/scan_style_guard.go \
 - `item`：新增
 - `"-item"`：从默认列表删除
 
-注意：YAML 里 `-item` 建议加引号。
-
 ## 项目本地 Overlay（默认自动加载）
 
 扫描器默认会在 `-root` 下自动加载项目本地覆盖文件（如果存在）：
 
-- `.skill-go-style-guard-rules.yaml`（推荐）
+- `.skill-go-style-guard-rules.yaml`
 
 如需关闭自动加载：
 
 ```bash
-go run ./skills/go-style-guard/scripts/scan_style_guard.go \
-  -root . \
-  -config skills/go-style-guard/config/style_guard_rules.yaml \
+cd "$CODEX_HOME/skills/go-style-guard"
+go run ./scripts/scan_style_guard.go \
+  -root /绝对路径/你的项目 \
+  -config ./config/style_guard_rules.yaml \
   -no-project-overlay
 ```
 
